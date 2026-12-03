@@ -106,14 +106,18 @@ export default class EntryAbility extends UIAbility {
 
   /**
    * Reads the system avoid areas in px; the page converts them to vp via
-   * UIContext. With transparent bars the page has to reserve these itself.
+   * UIContext. With transparent bars the page has to reserve these itself — and
+   * on gesture navigation the status bar area alone is not enough: the home
+   * indicator lives in its own avoid area, which reports zero for TYPE_SYSTEM.
    */
   private readSafeArea(mainWindow: window.Window): void {
     try {
-      const topArea: window.AvoidArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
+      const statusArea: window.AvoidArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
       const cutoutArea: window.AvoidArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT);
-      const topPx: number = Math.max(topArea.topRect.height, cutoutArea.topRect.height);
-      const bottomPx: number = topArea.bottomRect.height;
+      const indicatorArea: window.AvoidArea =
+        mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      const topPx: number = Math.max(statusArea.topRect.height, cutoutArea.topRect.height);
+      const bottomPx: number = Math.max(statusArea.bottomRect.height, indicatorArea.bottomRect.height);
       AppStorage.setOrCreate<number>(FolioKeys.SAFE_AREA_TOP, topPx);
       AppStorage.setOrCreate<number>(FolioKeys.SAFE_AREA_BOTTOM, bottomPx);
     } catch (error) {

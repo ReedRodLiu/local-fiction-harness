@@ -71,10 +71,30 @@ textarea:focus-visible {
   display: grid;
   grid-template-columns: minmax(44px, 1fr) minmax(0, 3fr) minmax(44px, 1fr);
   align-items: center;
-  min-height: calc(56px + var(--safe-area-top));
+  min-height: calc(var(--topbar-content-height) + var(--safe-area-top));
   padding: var(--safe-area-top) max(20px, var(--safe-area-right)) 0 max(20px, var(--safe-area-left));
   border-bottom: 1px solid var(--border-hairline);
   background: var(--bg-canvas);
+}
+
+/*
+ * HarmonyOS shell: the window lays out edge to edge and paints both system bars
+ * transparently, so this header owns the clock band instead of stacking a
+ * full-height bar underneath it. Two consequences:
+ *
+ *  - the content row hugs the safe area (44px is the touch-target height, so the
+ *    hamburger sits as close to the clock as it can without colliding with it);
+ *  - the divider is dropped. The header and the canvas share the same colour, so
+ *    that line was the only thing making the top read as two stacked surfaces.
+ *    Nothing scrolls under the header (the stage scrolls inside its own
+ *    container), so there is no need for an edge treatment here.
+ */
+:root[data-harmony='1'] {
+  --topbar-content-height: 44px;
+}
+
+:root[data-harmony='1'] .app-topbar {
+  border-bottom-color: transparent;
 }
 
 .topbar-left,

@@ -20,6 +20,9 @@
   --safe-area-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
   --safe-area-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
   --safe-area-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  /* Height of the top bar's content row, excluding the status-bar band. The
+     stage heights below subtract it, so it must stay in one place. */
+  --topbar-content-height: 56px;
 }
 
 :root,

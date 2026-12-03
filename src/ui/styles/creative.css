@@ -1,6 +1,6 @@
 .main-stage.is-creative {
-  height: calc(100vh - 56px - var(--safe-area-top));
-  height: calc(100dvh - 56px - var(--safe-area-top));
+  height: calc(100vh - var(--topbar-content-height) - var(--safe-area-top));
+  height: calc(100dvh - var(--topbar-content-height) - var(--safe-area-top));
   min-height: 0;
   overflow-y: auto;
 }
