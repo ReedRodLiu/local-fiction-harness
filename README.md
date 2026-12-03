@@ -66,6 +66,8 @@ npm run harmony:build
 
 HarmonyOS 端使用 ArkUI 原生外壳：沉浸式状态栏、启动动效、安全区适配、深浅色/暖色主题同步、系统返回手势、震动反馈，以及通过 `FolioNative` 桥接提供的原生文件保存（系统文件选择器）、剪贴板能力。业务逻辑与界面主体仍由共享的 React 应用在 ArkWeb 内运行；Android 专属的流式传输、密钥库与更新插件暂未在鸿蒙端提供，渠道发布前需单独验收。
 
+应用图标由 `public/icon-192.png` 派生。鸿蒙分层图标需要前景/背景两层，源图只有位图，因此用 `python3 scripts/generate-harmony-icons.py`（依赖 Pillow）按与背景色的距离生成前景 alpha（保留原稿的柔和投影），底层填实测纯色，并合成 512px 启动图 `startIcon.png`；该脚本输出幂等，仅在图标源变更时需要重跑。
+
 ## 项目文档
 
 - [术语表](GLOSSARY.md)：产品与架构术语。
