@@ -42,7 +42,22 @@ export function installHarmonyBridge(): () => void {
   // both layers in sync without touching application components.
   const root = document.documentElement;
   let lastThemePreference = root.dataset.themePreference ?? '';
+  let lastResolvedTheme = '';
   let lastFontSize = root.dataset.fontSize ?? '';
+
+  /**
+   * The shell cannot resolve `system` on its own: it reads
+   * `Configuration.colorMode`, while the web app reads `prefers-color-scheme`,
+   * and the two disagree on some devices. Push what was actually rendered so the
+   * native system bars always match the visible page.
+   */
+  const pushResolvedTheme = (): void => {
+    const resolved = root.dataset.theme ?? '';
+    if (resolved && resolved !== lastResolvedTheme) {
+      lastResolvedTheme = resolved;
+      native.setResolvedTheme(resolved);
+    }
+  };
 
   // Initial sync: the web bundle owns persisted preferences, so push the
   // current values to the shell at boot (it then recolors the system bars).
@@ -51,6 +66,7 @@ export function installHarmonyBridge(): () => void {
   if (Number.isFinite(initialFontSize) && initialFontSize > 0) {
     native.setFontSize(initialFontSize);
   }
+  pushResolvedTheme();
 
   const observer = new MutationObserver(() => {
     const themePreference = root.dataset.themePreference ?? '';
@@ -63,6 +79,7 @@ export function installHarmonyBridge(): () => void {
       lastFontSize = String(fontSize);
       native.setFontSize(fontSize);
     }
+    pushResolvedTheme();
   });
   observer.observe(root, {
     attributes: true,

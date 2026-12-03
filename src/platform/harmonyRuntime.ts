@@ -14,6 +14,8 @@ export interface FolioNativeBridge {
   getTheme(): string;
   getThemePreference(): string;
   setThemePreference(preference: string): boolean;
+  /** Mirrors the theme the web app actually rendered so native bars can match. */
+  setResolvedTheme(theme: string): boolean;
   getFontSize(): number;
   setFontSize(size: number): boolean;
   getSafeAreaTop(): number;

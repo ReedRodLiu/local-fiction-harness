@@ -17,6 +17,7 @@ const BRIDGE_METHODS: Array<string> = [
   'getTheme',
   'getThemePreference',
   'setThemePreference',
+  'setResolvedTheme',
   'getFontSize',
   'setFontSize',
   'getSafeAreaTop',
@@ -237,8 +238,16 @@ struct FolioIndex {
    * / setFontSize instead of overwriting them here.
    */
   private injectRuntimeConfig(): void {
-    const top: number = this.safeAreaTopVp;
-    const bottom: number = this.safeAreaBottomVp;
+    // Recompute from the px values instead of reusing the ones cached in
+    // aboutToAppear: the window may publish its avoid areas after the page has
+    // appeared, and the whole edge-to-edge look depends on this inset being
+    // right (it is what keeps the web top bar clear of the clock).
+    const top: number = this.getUIContext().px2vp(this.safeAreaTopPx);
+    const bottom: number = this.getUIContext().px2vp(this.safeAreaBottomPx);
+    this.safeAreaTopVp = top;
+    this.safeAreaBottomVp = bottom;
+    hilog.info(LOG_DOMAIN, LOG_TAG,
+      `safe area px top=${this.safeAreaTopPx} bottom=${this.safeAreaBottomPx} -> vp top=${top} bottom=${bottom}`);
     const script: string =
       `(function(){` +
       `var d=document.documentElement;` +

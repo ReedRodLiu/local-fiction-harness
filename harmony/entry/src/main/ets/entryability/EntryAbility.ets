@@ -1,43 +1,25 @@
-import { UIAbility, AbilityConstant, Configuration, ConfigurationConstant, Want, common } from '@kit.AbilityKit';
+import { UIAbility, AbilityConstant, Want } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { FolioKeys } from '../common/FolioBridge';
+import {
+  applySystemBarTheme,
+  attachSystemBarWindow,
+  detachSystemBarWindow
+} from '../common/FolioSystemBars';
 
 const LOG_DOMAIN: number = 0xF01;
 const LOG_TAG: string = 'EntryAbility';
 
-/**
- * Resolves the effective theme ('light' | 'dark') from a raw preference and the
- * current system color mode. Kept as a pure function so both the Ability and the
- * page can share identical logic.
- */
-export function folioResolveTheme(preference: string, systemColorMode: number): string {
-  if (preference === 'light' || preference === 'warm') {
-    return 'light';
-  }
-  if (preference === 'dark') {
-    return 'dark';
-  }
-  return systemColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK ? 'dark' : 'light';
-}
-
 export default class EntryAbility extends UIAbility {
-  private cachedSystemColorMode: number = ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT;
-  private mainWindow: window.Window | undefined = undefined;
-
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     this.initializePersistentState();
-    const context: common.UIAbilityContext = this.context;
-    const config: Configuration = context.config;
-    this.cachedSystemColorMode = config.colorMode ?? ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT;
-    this.applyResolvedTheme();
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
     try {
       const mainWindow: window.Window = windowStage.getMainWindowSync();
-      this.mainWindow = mainWindow;
       this.configureImmersiveWindow(mainWindow);
       this.readSafeArea(mainWindow);
     } catch (error) {
@@ -50,41 +32,40 @@ export default class EntryAbility extends UIAbility {
       });
   }
 
-  onConfigurationUpdate(newConfig: Configuration): void {
-    const nextMode: number = newConfig.colorMode ?? ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT;
-    if (nextMode !== this.cachedSystemColorMode) {
-      this.cachedSystemColorMode = nextMode;
-      this.applyResolvedTheme();
-    }
-  }
-
   onWindowStageDestroy(): void {
-    this.mainWindow = undefined;
+    detachSystemBarWindow();
   }
 
   private initializePersistentState(): void {
     PersistentStorage.persistProp<string>(FolioKeys.THEME_PREFERENCE, 'system');
+    // The web app owns the theme; this is only the last value it reported, used
+    // to paint the splash and bars correctly before the page has booted. Native
+    // never derives the theme from the system mode — `Configuration.colorMode`
+    // and the bundle's `prefers-color-scheme` do not always agree, and guessing
+    // from the former is what put a dark status bar over a light page.
+    PersistentStorage.persistProp<string>(FolioKeys.RESOLVED_THEME, 'light');
     PersistentStorage.persistProp<number>(FolioKeys.FONT_SIZE, 16);
-    AppStorage.setOrCreate<string>(FolioKeys.RESOLVED_THEME, 'light');
     AppStorage.setOrCreate<number>(FolioKeys.SAFE_AREA_TOP, 0);
     AppStorage.setOrCreate<number>(FolioKeys.SAFE_AREA_BOTTOM, 0);
     AppStorage.setOrCreate<boolean>(FolioKeys.WEB_READY, false);
     AppStorage.setOrCreate<boolean>(FolioKeys.WEB_CAN_GO_BACK, false);
   }
 
-  /** Re-resolves light/dark whenever the preference or system mode changes. */
-  private applyResolvedTheme(): void {
-    const preference: string = AppStorage.get<string>(FolioKeys.THEME_PREFERENCE) ?? 'system';
-    const resolved: string = folioResolveTheme(preference, this.cachedSystemColorMode);
-    AppStorage.setOrCreate<string>(FolioKeys.RESOLVED_THEME, resolved);
-    this.applySystemBarColors(resolved);
-  }
-
-  /** Configures a true edge-to-edge layout while keeping system bars legible. */
+  /**
+   * Configures a true edge-to-edge layout: the window lays out under the system
+   * bars and both bars are painted transparent, so the page canvas (and the top
+   * bar the web app reserves via `--safe-area-inset-top`) shows through.
+   *
+   * The bar properties must be applied *after* the full-screen layout settles:
+   * applying them first lets the layout change repaint the bars back to opaque.
+   */
   private configureImmersiveWindow(mainWindow: window.Window): void {
+    attachSystemBarWindow(mainWindow);
     mainWindow.setWindowLayoutFullScreen(true)
       .then(() => {
         hilog.info(LOG_DOMAIN, LOG_TAG, 'Immersive layout enabled');
+        const resolved: string = AppStorage.get<string>(FolioKeys.RESOLVED_THEME) ?? 'light';
+        applySystemBarTheme(resolved);
       })
       .catch((error: BusinessError) => {
         hilog.warn(LOG_DOMAIN, LOG_TAG, `setWindowLayoutFullScreen failed: ${error.code}`);
@@ -93,35 +74,12 @@ export default class EntryAbility extends UIAbility {
       .catch((error: BusinessError) => {
         hilog.warn(LOG_DOMAIN, LOG_TAG, `setWindowSystemBarEnable failed: ${error.code}`);
       });
-    const resolved: string = AppStorage.get<string>(FolioKeys.RESOLVED_THEME) ?? 'light';
-    this.applySystemBarColorsOn(resolved, mainWindow);
   }
 
-  private applySystemBarColors(resolved: string): void {
-    if (this.mainWindow !== undefined) {
-      this.applySystemBarColorsOn(resolved, this.mainWindow);
-    }
-  }
-
-  private applySystemBarColorsOn(resolved: string, mainWindow: window.Window): void {
-    const isDark: boolean = resolved === 'dark';
-    const barColor: string = isDark ? '#131416' : '#FFFFFF';
-    const contentColor: string = isDark ? '#F3F4F6' : '#18181B';
-    const properties: window.SystemBarProperties = {
-      statusBarColor: barColor,
-      statusBarContentColor: contentColor,
-      navigationBarColor: barColor,
-      navigationBarContentColor: contentColor
-    };
-    mainWindow.setWindowSystemBarProperties(properties)
-      .catch((error: BusinessError) => {
-        hilog.warn(LOG_DOMAIN, LOG_TAG, `setWindowSystemBarProperties failed: ${error.code}`);
-      });
-    // Window background follows the page canvas (see Index.canvasColor), so no
-    // separate setWindowBackgroundColor call is needed here.
-  }
-
-  /** Reads the system avoid areas in px; the page converts them to vp via UIContext. */
+  /**
+   * Reads the system avoid areas in px; the page converts them to vp via
+   * UIContext. With transparent bars the page has to reserve these itself.
+   */
   private readSafeArea(mainWindow: window.Window): void {
     try {
       const topArea: window.AvoidArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);

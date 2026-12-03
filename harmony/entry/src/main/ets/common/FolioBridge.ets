@@ -4,6 +4,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
+import { applySystemBarTheme, normalizeFolioTheme } from './FolioSystemBars';
 
 const LOG_DOMAIN: number = 0xF01;
 const LOG_TAG: string = 'FolioBridge';
@@ -59,13 +60,28 @@ export class FolioNativeBridge {
     return value ?? 'system';
   }
 
-  /** Persists a theme preference and asks the shell to re-resolve the effective theme. */
+  /** Persists a theme preference. Painting is driven by setResolvedTheme. */
   setThemePreference(preference: string): boolean {
     const normalized: string = preference === 'light' || preference === 'dark'
       || preference === 'system' || preference === 'warm'
       ? preference
       : 'system';
     AppStorage.setOrCreate<string>(FolioKeys.THEME_PREFERENCE, normalized);
+    return true;
+  }
+
+  /**
+   * Mirrors the theme the web app actually rendered (its `data-theme`).
+   *
+   * The preference alone is not enough: for a `system` preference the web
+   * resolves light/dark from `prefers-color-scheme`, which does not have to
+   * agree with the Ability's `Configuration.colorMode`. Guessing here is how an
+   * opaque dark status bar ended up above a light page.
+   */
+  setResolvedTheme(theme: string): boolean {
+    const resolved: string = normalizeFolioTheme(theme);
+    AppStorage.setOrCreate<string>(FolioKeys.RESOLVED_THEME, resolved);
+    applySystemBarTheme(resolved);
     return true;
   }
 
