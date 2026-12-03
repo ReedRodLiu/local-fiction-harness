@@ -62,7 +62,7 @@ npm run android:build
 npm run harmony:build
 ```
 
-该命令先同步网页资源到 ArkWeb 的 rawfile，再调用本机 DevEco Studio 内置 Hvigor 生成未签名 HAP。默认使用 `/Applications/DevEco-Studio.app`；安装位置不同时设置 `HARMONY_HVIGOR_BIN` 指向 `hvigorw`，SDK 位置可用 `DEVECO_SDK_HOME` 覆盖。真机调试签名通过本机 DevEco 项目签名配置完成，不要把证书或密码提交到仓库。
+该命令先同步网页资源到 ArkWeb 的 rawfile，再调用本机 DevEco Studio 内置 Hvigor 生成 HAP。仓库不包含签名材料；最终是否产出已签名 HAP 取决于你本机的 DevEco 签名配置。默认查找 `/Applications/DevEco-Studio.app`；安装位置不同时设置 `HARMONY_HVIGOR_BIN` 指向 `hvigorw`，SDK 位置可用 `DEVECO_SDK_HOME` 覆盖。完整步骤、签名说明与 fork 包名约定见 [HarmonyOS 自构建指南](docs/harmonyos-build.md)。不要把证书或密码提交到仓库。
 
 HarmonyOS 端使用 ArkUI 原生外壳：沉浸式状态栏、启动动效、安全区适配、深浅色/暖色主题同步、系统返回手势、震动反馈，以及通过 `FolioNative` 桥接提供的原生文件保存（系统文件选择器）、剪贴板能力。业务逻辑与界面主体仍由共享的 React 应用在 ArkWeb 内运行；Android 专属的流式传输、密钥库与更新插件暂未在鸿蒙端提供，渠道发布前需单独验收。
 
@@ -73,6 +73,7 @@ HarmonyOS 端使用 ArkUI 原生外壳：沉浸式状态栏、启动动效、安
 - [术语表](GLOSSARY.md)：产品与架构术语。
 - [架构概览](docs/architecture.md)：模块边界、数据流与运行时边界。
 - [故障排查](docs/troubleshooting.md)：环境、构建、签名与常见错误。
+- [HarmonyOS 自构建指南](docs/harmonyos-build.md)：DevEco 环境、签名、UDID 与 fork 包名约定。
 - [三种模式验收流程](docs/three-mode-acceptance.md)：主要交互流程和手工验收场景。
 - [界面设计规范](docs/ui-design-system.md)：界面结构、设计令牌与实现约定。
 - [架构决策记录](docs/adr/)：已经确认的关键技术决策。

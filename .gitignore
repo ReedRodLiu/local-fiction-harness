@@ -41,6 +41,14 @@ harmony/local.properties
 harmony/entry/build/
 harmony/entry/src/main/resources/rawfile/
 *.hap
+*.app
+*.cer
+*.p7b
+*.csr
+harmony/signing/
+harmony/**/*.p7b
+harmony/**/*.cer
+build-profile.signed.json5
 
 # Runtime diagnostics can contain user/environment details; keep local exports out of Git.
 docs/diagnostics/
