@@ -18,10 +18,13 @@ let lastAppliedTheme: string = '';
 
 /**
  * Resolves the effective theme ('light' | 'dark') from a raw preference and the
- * current system color mode. Only used as the *initial guess* before the web app
- * reports what it actually rendered: with a `system` preference the web decides
- * from `prefers-color-scheme`, which does not necessarily agree with
- * `Configuration.colorMode`.
+ * current system color mode.
+ *
+ * This is used to paint the splash and the bars *before* the page has booted,
+ * and to follow live system theme changes. It agrees with the bundle because the
+ * Web view runs with `darkMode(WebDarkMode.Auto)` (see `pages/Index.ets`): that
+ * makes the page's `prefers-color-scheme` follow the same system setting we read
+ * here. The web app's own report (`setResolvedTheme`) still wins if they differ.
  */
 export function folioResolveTheme(preference: string, systemColorMode: number): string {
   if (preference === 'light' || preference === 'warm') {

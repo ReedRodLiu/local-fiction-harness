@@ -101,6 +101,13 @@ struct FolioIndex {
         .javaScriptAccess(true)
         .domStorageAccess(true)
         .fileAccess(true)
+        // ArkWeb disables web dark mode unless asked. Without this the page's
+        // `prefers-color-scheme` always reports light, so the app's "follow the
+        // system" theme silently stayed light on a dark device. Auto follows the
+        // system setting; forceDarkAccess stays off because the bundle ships its
+        // own dark styles and must not be algorithmically re-darkened.
+        .darkMode(WebDarkMode.Auto)
+        .forceDarkAccess(false)
         .width('100%')
         .height('100%')
         .backgroundColor(this.canvasColor)

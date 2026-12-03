@@ -1,4 +1,4 @@
-import { UIAbility, AbilityConstant, Want } from '@kit.AbilityKit';
+import { UIAbility, AbilityConstant, Configuration, ConfigurationConstant, Want } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -6,15 +6,21 @@ import { FolioKeys } from '../common/FolioBridge';
 import {
   applySystemBarTheme,
   attachSystemBarWindow,
-  detachSystemBarWindow
+  detachSystemBarWindow,
+  folioResolveTheme
 } from '../common/FolioSystemBars';
 
 const LOG_DOMAIN: number = 0xF01;
 const LOG_TAG: string = 'EntryAbility';
 
 export default class EntryAbility extends UIAbility {
+  private cachedSystemColorMode: number = ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT;
+
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     this.initializePersistentState();
+    const config: Configuration = this.context.config;
+    this.cachedSystemColorMode = config.colorMode ?? ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT;
+    this.reconcileTheme();
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
@@ -36,19 +42,41 @@ export default class EntryAbility extends UIAbility {
     detachSystemBarWindow();
   }
 
+  /** Follows live system theme changes while the preference is `system`. */
+  onConfigurationUpdate(newConfig: Configuration): void {
+    const nextMode: number = newConfig.colorMode ?? ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT;
+    if (nextMode === this.cachedSystemColorMode) {
+      return;
+    }
+    this.cachedSystemColorMode = nextMode;
+    this.reconcileTheme();
+  }
+
   private initializePersistentState(): void {
     PersistentStorage.persistProp<string>(FolioKeys.THEME_PREFERENCE, 'system');
-    // The web app owns the theme; this is only the last value it reported, used
-    // to paint the splash and bars correctly before the page has booted. Native
-    // never derives the theme from the system mode — `Configuration.colorMode`
-    // and the bundle's `prefers-color-scheme` do not always agree, and guessing
-    // from the former is what put a dark status bar over a light page.
+    // Last theme the app actually rendered. Restored on a cold start so the
+    // splash and the bars are painted correctly before the page boots.
     PersistentStorage.persistProp<string>(FolioKeys.RESOLVED_THEME, 'light');
     PersistentStorage.persistProp<number>(FolioKeys.FONT_SIZE, 16);
     AppStorage.setOrCreate<number>(FolioKeys.SAFE_AREA_TOP, 0);
     AppStorage.setOrCreate<number>(FolioKeys.SAFE_AREA_BOTTOM, 0);
     AppStorage.setOrCreate<boolean>(FolioKeys.WEB_READY, false);
     AppStorage.setOrCreate<boolean>(FolioKeys.WEB_CAN_GO_BACK, false);
+  }
+
+  /**
+   * Resolves light/dark from the preference (plus the system mode for
+   * `system`) and publishes it.
+   *
+   * The web view runs with `darkMode(WebDarkMode.Auto)`, so the page sees the
+   * same system setting this reads; the page still reports its own theme through
+   * `setResolvedTheme`, which overrides this whenever the two could disagree.
+   */
+  private reconcileTheme(): void {
+    const preference: string = AppStorage.get<string>(FolioKeys.THEME_PREFERENCE) ?? 'system';
+    const resolved: string = folioResolveTheme(preference, this.cachedSystemColorMode);
+    AppStorage.setOrCreate<string>(FolioKeys.RESOLVED_THEME, resolved);
+    applySystemBarTheme(resolved);
   }
 
   /**
