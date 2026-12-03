@@ -279,9 +279,22 @@ struct FolioIndex {
     }
   }
 
+  private canGoBackInWeb(): boolean {
+    // `accessBackward()` is the authoritative answer. The web history layer
+    // opens overlays with `history.pushState()`, which dispatches no event, so
+    // a web-reported flag is stale exactly when an overlay is open — the back
+    // gesture would then exit the app instead of closing the overlay.
+    try {
+      return this.webController.accessBackward();
+    } catch (error) {
+      const err: BusinessError = error as BusinessError;
+      hilog.warn(LOG_DOMAIN, LOG_TAG, `accessBackward failed: ${err.code}`);
+      return AppStorage.get<boolean>(FolioKeys.WEB_CAN_GO_BACK) ?? false;
+    }
+  }
+
   private handleWebBackRequest(): void {
-    const canGoBack: boolean = AppStorage.get<boolean>(FolioKeys.WEB_CAN_GO_BACK) ?? false;
-    if (canGoBack) {
+    if (this.canGoBackInWeb()) {
       this.webController.runJavaScript(
         `window.dispatchEvent(new CustomEvent('folio-native-back'));`
       ).catch(() => {
@@ -302,11 +315,10 @@ struct FolioIndex {
   }
 
   onBackPress(): boolean {
-    const canGoBack: boolean = AppStorage.get<boolean>(FolioKeys.WEB_CAN_GO_BACK) ?? false;
-    if (canGoBack) {
-      this.handleWebBackRequest();
-      return true;
+    if (!this.canGoBackInWeb()) {
+      return false;
     }
-    return false;
+    this.handleWebBackRequest();
+    return true;
   }
 }
