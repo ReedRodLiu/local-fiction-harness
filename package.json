@@ -26,6 +26,8 @@
     "android:build:e2e": "npm run android:sync && cd android && ./gradlew --offline assembleE2e",
     "android:build:smoke": "npm run android:sync && cd android && ./gradlew --offline assembleSmoke",
     "android:build:release": "npm run android:sync && cd android && ./gradlew --offline assembleRelease",
+    "harmony:sync": "npm run audit:version && npm run build -- --base=./",
+    "harmony:build": "npm run harmony:sync && node scripts/build-harmony.mjs",
     "test:android-back": "npm run android:build && node scripts/android-back-regression.mjs",
     "test:android-e2e": "node scripts/android-e2e.mjs",
     "test:android-smoke": "node scripts/android-smoke.mjs",

@@ -56,6 +56,16 @@ npm run android:build
 
 `npm run android:build` 会同步网页资源、运行 Android 单元测试并生成调试 APK。面向用户分发时，请使用已发布的签名 APK；当前 Release 页面提供源码归档与签名 Android APK。签名私钥和密码只应保存在本地，不要提交到仓库。
 
+构建 HarmonyOS HAP（原生外壳加载共享 Web 资源）：
+
+```bash
+npm run harmony:build
+```
+
+该命令先同步网页资源到 ArkWeb 的 rawfile，再调用本机 DevEco Studio 内置 Hvigor 生成未签名 HAP。默认使用 `/Applications/DevEco-Studio.app`；安装位置不同时设置 `HARMONY_HVIGOR_BIN` 指向 `hvigorw`，SDK 位置可用 `DEVECO_SDK_HOME` 覆盖。真机调试签名通过本机 DevEco 项目签名配置完成，不要把证书或密码提交到仓库。
+
+HarmonyOS 端使用 ArkUI 原生外壳：沉浸式状态栏、启动动效、安全区适配、深浅色/暖色主题同步、系统返回手势、震动反馈，以及通过 `FolioNative` 桥接提供的原生文件保存（系统文件选择器）、剪贴板能力。业务逻辑与界面主体仍由共享的 React 应用在 ArkWeb 内运行；Android 专属的流式传输、密钥库与更新插件暂未在鸿蒙端提供，渠道发布前需单独验收。
+
 ## 项目文档
 
 - [术语表](GLOSSARY.md)：产品与架构术语。

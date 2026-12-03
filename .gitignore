@@ -33,6 +33,15 @@ android/capacitor-cordova-android-plugins/
 *.jks
 *.p12
 
+# HarmonyOS / DevEco generated files and copied web bundle
+harmony/.idea/
+harmony/.hvigor/
+harmony/oh_modules/
+harmony/local.properties
+harmony/entry/build/
+harmony/entry/src/main/resources/rawfile/
+*.hap
+
 # Runtime diagnostics can contain user/environment details; keep local exports out of Git.
 docs/diagnostics/
 
@@ -42,6 +51,7 @@ docs/chatgpt-开源项目商用分析/
 
 # Local agent tooling (not part of the published project)
 .agents/
+.workbuddy/
 AGENTS.md
 
 # Internal planning and research notes (kept locally, not published)

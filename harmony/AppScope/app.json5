@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "io.localfiction.harness.harmony",
+    "vendor": "Folio",
+    "versionCode": 50002,
+    "versionName": "0.5.2",
+    "icon": "$media:layered_image",
+    "label": "$string:app_name"
+  }
+}

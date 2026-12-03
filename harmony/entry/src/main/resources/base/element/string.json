@@ -1,0 +1,36 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Folio application module"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Folio local-first fiction harness"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Folio"
+    },
+    {
+      "name": "splash_title",
+      "value": "Folio"
+    },
+    {
+      "name": "splash_subtitle",
+      "value": "本地优先的互动叙事"
+    },
+    {
+      "name": "load_error_title",
+      "value": "加载失败"
+    },
+    {
+      "name": "load_error_message",
+      "value": "无法加载应用资源，请重试。"
+    },
+    {
+      "name": "retry_button",
+      "value": "重试"
+    }
+  ]
+}
