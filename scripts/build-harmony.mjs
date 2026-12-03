@@ -33,6 +33,31 @@ await rm(rawfile, { recursive: true, force: true });
 await mkdir(rawfile, { recursive: true });
 await cp(webAssets, rawfile, { recursive: true });
 console.log(`[harmony] synced dist/ -> ${path.relative(repoRoot, rawfile)}`);
+
+// ArkWeb loads rawfile resources from a `null` origin and blocks cross-origin
+// subresources (`resource://rawfile/assets/*.js|css` are rejected by CORS).
+// Inline the Vite JS/CSS into a single self-contained HTML so no subresource
+// request is needed. The bundle is verified to have no dynamic/external imports.
+const { readFile, writeFile } = await import('node:fs/promises');
+const htmlPath = path.join(rawfile, 'index.html');
+let html = await readFile(htmlPath, 'utf8');
+const scriptMatch = html.match(/<script[^>]*src="\.\/assets\/([^"]+\.js)"[^>]*><\/script>/);
+const styleMatch = html.match(/<link[^>]*href="\.\/assets\/([^"]+\.css)"[^>]*>/);
+if (!scriptMatch || !styleMatch) {
+  throw new Error('Harmony build expects exactly one Vite JS and one Vite CSS asset in index.html.');
+}
+const scriptSrc = await readFile(path.join(rawfile, 'assets', scriptMatch[1]), 'utf8');
+const styleSrc = await readFile(path.join(rawfile, 'assets', styleMatch[1]), 'utf8');
+// Avoid prematurely closing the inline script if the bundle contains that token.
+const safeScript = scriptSrc.replace(/<\/script>/gi, '<\\/script>');
+// Use function-form replacements: the bundle contains `$&` / `$'` sequences
+// that a string replacement would interpret as special substitution patterns.
+html = html
+  .replace(scriptMatch[0], () => `<script type="module">${safeScript}</script>`)
+  .replace(styleMatch[0], () => `<style>${styleSrc}</style>`);
+await writeFile(htmlPath, html, 'utf8');
+console.log(`[harmony] inlined Vite JS/CSS into index.html (single-file, no subresource requests)`);
+
 console.log(`[harmony] SDK home: ${sdkHome}`);
 
 // Hvigor assembleHap with the verified module/product parameter set. Build
