@@ -13,18 +13,9 @@ Thanks for your interest in contributing.
    npm install
    ```
 
-## Common commands
+## Scripts
 
-```bash
-npm run dev          # start Vite dev server
-npm run typecheck    # TypeScript check (web)
-npm run typecheck:harness
-npm run build        # production web build
-npm test             # unit/integration tests
-npm run test:e2e     # end-to-end checks
-npm run audit:ui     # UI token audit
-npm run audit:version
-```
+See `package.json` (`scripts`) for `dev`, `typecheck`, `build`, `test`, `test:e2e`, and `audit:*` commands.
 
 ## Pull requests
 

@@ -77,7 +77,7 @@ HarmonyOS 端使用 ArkUI 原生外壳：沉浸式状态栏、启动动效、安
 - [三种模式验收流程](docs/three-mode-acceptance.md)：主要交互流程和手工验收场景。
 - [界面设计规范](docs/ui-design-system.md)：界面结构、设计令牌与实现约定。
 - [架构决策记录](docs/adr/)：已经确认的关键技术决策。
-- [Wayfinder 开发地图](wayfinder/map.md)：调研、开发路线与待办事项。
+- [Wayfinder 开发地图](wayfinder/README.md)：调研、开发路线与待办事项。
 
 ## 数据与费用提示
 

@@ -1,10 +1,12 @@
 ---
 kind: wayfinder-map
 label: wayfinder:map
-status: active
+status: archived
 ---
 
-# 本地优先 AI 文游开发地图
+# 本地优先 AI 文游开发地图（早期归档）
+
+> 现行地图、依赖和票据状态已迁移至 GitHub Issues，见 [Wayfinder 地图和票据](README.md)。
 
 ## Destination
 
@@ -12,7 +14,7 @@ status: active
 
 ## Notes
 
-- 已调整的产品路线和边界见[项目方案](../docs/project-plan.md)；核心领域词汇见[术语表](../GLOSSARY.md)；架构决策见 `docs/adr/0001`–`0008`。
+- 核心领域词汇见[术语表](../GLOSSARY.md)；架构决策见 `docs/adr/0001`–`0008`。
 - 彻底放弃 DSH（DeepSeek Harness）运行底座及微信小程序载体；核心文游 Harness 保持纯客户端逻辑与本地存储，不依赖桌面客户端、项目方业务服务器或云端模型代理。
 - 坚持单仓共享 `src/harness/` 与 `src/ui/` 同步产出 Web 与 Android APK；未实测的体积、性能、内存与兼容性指标不写作既定指标。
 - 开发机构建可使用前端工具链，但不得将 Node.js、Ubuntu/PRoot 或任意 Shell 能力打包分发给终端用户。

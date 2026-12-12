@@ -13,6 +13,10 @@ function createFixture() {
   fixtureRoot = mkdtempSync(join(tmpdir(), 'lfh-ui-audit-'));
   mkdirSync(join(fixtureRoot, 'src', 'ui', 'styles'), { recursive: true });
   writeFileSync(
+    join(fixtureRoot, 'src', 'ui', 'styles.css'),
+    ["@import './styles/tokens.css';", "@import './styles/base.css';"].join('\n'),
+  );
+  writeFileSync(
     join(fixtureRoot, 'src', 'ui', 'styles', 'tokens.css'),
     [
       '[data-theme="light"] { --bg-canvas: #fff; --text-primary: #111; }',
@@ -154,5 +158,22 @@ describe('UI token audit command', () => {
     const output = result.stdout + result.stderr;
     expect(result.status).toBe(1);
     expect(output).toContain('Sample.tsx:2: 图标不得使用 Unicode 符号');
+  });
+
+  it('rejects unimported style modules, misplaced CSS files, and direct style imports', () => {
+    createFixture();
+    writeFileSync(join(fixtureRoot, 'src', 'ui', 'styles', 'orphan.css'), '.orphan { color: var(--text-primary); }');
+    writeFileSync(join(fixtureRoot, 'src', 'ui', 'loose.css'), '.loose { color: var(--text-primary); }');
+    writeFileSync(
+      join(fixtureRoot, 'src', 'ui', 'Sample.tsx'),
+      "import './styles/base.css';\nimport { Menu } from 'lucide-react';\nexport const Sample = () => <Menu />;\n",
+    );
+
+    const result = runAudit();
+    const output = result.stdout + result.stderr;
+    expect(result.status).toBe(1);
+    expect(output).toContain('src/ui/styles/orphan.css: 样式模块未在 src/ui/styles.css 中汇总导入');
+    expect(output).toContain('src/ui/loose.css: 样式模块必须放在 src/ui/styles/ 下并通过 src/ui/styles.css 导入');
+    expect(output).toContain('src/ui/Sample.tsx:1: 禁止绕过 src/ui/styles.css 直接导入 ./styles/base.css');
   });
 });

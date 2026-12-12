@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const TOKEN_FILE = 'src/ui/styles/tokens.css';
+const STYLE_BARREL_FILE = 'src/ui/styles.css';
 const THEME_NAMES = ['light', 'dark', 'warm'];
 const ICON_IMPORT_PATTERN = /(?:icon|heroicons|fontawesome|react-feather|phosphor)/i;
 const HANDWRITTEN_UI_ICON_PATTERN = /[⚠✦⑂]/g;
@@ -20,6 +21,15 @@ function listUiFiles(directory) {
     const entryPath = path.join(directory, entry.name);
     if (entry.isDirectory()) return listUiFiles(entryPath);
     return /\.(?:css|tsx)$/.test(entry.name) ? [entryPath] : [];
+  });
+}
+
+function listFilesByExtension(directory, extensionPattern) {
+  if (!fs.existsSync(directory)) return [];
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) return listFilesByExtension(entryPath, extensionPattern);
+    return extensionPattern.test(entry.name) ? [entryPath] : [];
   });
 }
 
@@ -81,11 +91,58 @@ function tokenColorLiteralLines(source) {
   return violations;
 }
 
+function auditStyleBarrel(rootDirectory, uiDirectory, errors) {
+  const barrelPath = path.join(rootDirectory, STYLE_BARREL_FILE);
+  if (!fs.existsSync(barrelPath)) {
+    errors.push(`${STYLE_BARREL_FILE}: 缺少统一样式汇总入口文件，请在其中 @import './styles/*.css'。`);
+  } else {
+    const barrelSource = fs.readFileSync(barrelPath, 'utf8');
+    const importedModules = new Set(
+      Array.from(
+        barrelSource.matchAll(/@import\s+['"]\.\/styles\/([^'"]+\.css)['"]\s*;/g),
+        (match) => match[1],
+      ),
+    );
+    const stylesDirectory = path.join(uiDirectory, 'styles');
+    if (fs.existsSync(stylesDirectory)) {
+      for (const styleFile of listFilesByExtension(stylesDirectory, /\.css$/)) {
+        const relativeToStyles = path.relative(stylesDirectory, styleFile).split(path.sep).join('/');
+        if (!importedModules.has(relativeToStyles)) {
+          errors.push(
+            `src/ui/styles/${relativeToStyles}: 样式模块未在 ${STYLE_BARREL_FILE} 中汇总导入；请补齐 @import './styles/${relativeToStyles}';。`,
+          );
+        }
+      }
+    }
+  }
+
+  for (const cssFile of listFilesByExtension(uiDirectory, /\.css$/)) {
+    const relativePath = path.relative(rootDirectory, cssFile).split(path.sep).join('/');
+    if (relativePath !== STYLE_BARREL_FILE && !relativePath.startsWith('src/ui/styles/')) {
+      errors.push(`${relativePath}: 样式模块必须放在 src/ui/styles/ 下并通过 ${STYLE_BARREL_FILE} 导入。`);
+    }
+  }
+
+  const srcDirectory = path.join(rootDirectory, 'src');
+  for (const tsFile of listFilesByExtension(srcDirectory, /\.tsx?$/)) {
+    const relativePath = path.relative(rootDirectory, tsFile).split(path.sep).join('/');
+    const source = fs.readFileSync(tsFile, 'utf8');
+    for (const match of source.matchAll(/import\s+(?:[^'"]+\s+from\s+)?['"]([^'"]*\/?styles\/[^'"]+\.css)['"]/g)) {
+      const lineNumber = source.slice(0, match.index).split('\n').length;
+      errors.push(
+        `${relativePath}:${lineNumber}: 禁止绕过 ${STYLE_BARREL_FILE} 直接导入 ${match[1]}；请改在 ${STYLE_BARREL_FILE} 中汇总导入。`,
+      );
+    }
+  }
+}
+
 export function auditUiTokens(rootDirectory = process.cwd()) {
   const errors = [];
   const uiDirectory = path.join(rootDirectory, 'src', 'ui');
   const tokenPath = path.join(rootDirectory, TOKEN_FILE);
   const files = listUiFiles(uiDirectory);
+
+  auditStyleBarrel(rootDirectory, uiDirectory, errors);
 
   if (!fs.existsSync(tokenPath)) {
     errors.push(`${TOKEN_FILE}: 缺少唯一 Design Tokens 文件。`);
